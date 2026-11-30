@@ -1,0 +1,10 @@
+node_modules/
+.venv/
+venv/
+__pycache__/
+.DS_Store
+.env
+.env.*
+.studio_*
+.studio_inbox/
+_run_*

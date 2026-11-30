@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>할 일 목록</title>
+  <style>
+    /* ===== 색상 토큰 (라이트 모드 기본) ===== */
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #8a9099;
+      --line: #e6e8eb;
+      --accent: #4f6bed;
+      --accent-weak: #eef1fd;
+      --danger: #e5484d;
+      --shadow: 0 10px 30px rgba(20, 30, 60, 0.08);
+    }
+
+    /* ===== 다크 모드: 시스템 설정을 따른다 ===== */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15171a;
+        --card: #1e2125;
+        --text: #e8eaed;
+        --muted: #8b929b;
+        --line: #2c3036;
+        --accent: #7b91ff;
+        --accent-weak: #262c45;
+        --danger: #ff6b6f;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    /* ===== 기본 레이아웃 ===== */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 56px 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* ===== 머리말 ===== */
+    header { margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+    .date { margin-top: 4px; color: var(--muted); font-size: 14px; }
+
+    /* ===== 카드 ===== */
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* ===== 입력 폼 ===== */
+    .add-form {
+      display: flex;
+      gap: 8px;
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .add-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 14px;
+      font-size: 15px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .add-form input:focus { border-color: var(--accent); background: var(--card); }
+    .add-form button {
+      padding: 0 18px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .add-form button:hover { opacity: .88; }
+
+    /* ===== 필터 탭 ===== */
+    .filters {
+      display: flex;
+      gap: 4px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .filters button {
+      padding: 6px 12px;
+      font-size: 13px;
+      color: var(--muted);
+      background: none;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .filters button.active { color: var(--accent); background: var(--accent-weak); font-weight: 600; }
+
+    /* ===== 할 일 목록 ===== */
+    ul { list-style: none; margin: 0; padding: 0; }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      animation: fadeIn .18s ease-out;
+    }
+    li:last-child { border-bottom: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+    /* 체크박스: 기본 모양 대신 동그란 체크 */
+    li input[type="checkbox"] {
+      appearance: none;
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      margin: 0;
+      border: 2px solid var(--line);
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+      transition: background .15s, border-color .15s;
+    }
+    li input[type="checkbox"]:hover { border-color: var(--accent); }
+    li input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+    li input[type="checkbox"]:checked::after {
+      content: "";
+      width: 6px;
+      height: 11px;
+      border: solid #fff;
+      border-width: 0 2px 2px 0;
+      transform: translateY(-1px) rotate(45deg);
+    }
+
+    /* 할 일 글자: 완료되면 취소선 */
+    .text { flex: 1; font-size: 15px; line-height: 1.4; word-break: break-word; }
+    li.done .text { color: var(--muted); text-decoration: line-through; }
+
+    /* 삭제 버튼: 마우스를 올렸을 때 진하게 */
+    .delete {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      font-size: 18px;
+      line-height: 1;
+      color: var(--muted);
+      background: none;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      opacity: .45;
+      transition: opacity .15s, color .15s, background .15s;
+    }
+    li:hover .delete, .delete:focus-visible { opacity: 1; }
+    .delete:hover { color: var(--danger); background: var(--accent-weak); }
+
+    /* 빈 목록 안내 */
+    .empty { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+
+    /* ===== 하단 정보 ===== */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+    }
+    footer button {
+      font-size: 13px;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+    footer button:hover { color: var(--danger); }
+    footer button:disabled { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- 제목과 오늘 날짜 -->
+    <header>
+      <h1>할 일 목록</h1>
+      <div class="date" id="date"></div>
+    </header>
+
+    <section class="card">
+      <!-- 할 일 추가 폼 -->
+      <form class="add-form" id="addForm">
+        <input id="newTodo" type="text" placeholder="할 일을 입력하고 Enter" maxlength="200" autocomplete="off" aria-label="새 할 일" />
+        <button type="submit">추가</button>
+      </form>
+
+      <!-- 전체 / 진행 중 / 완료 필터 -->
+      <nav class="filters" id="filters">
+        <button type="button" data-filter="all" class="active">전체</button>
+        <button type="button" data-filter="active">진행 중</button>
+        <button type="button" data-filter="done">완료</button>
+      </nav>
+
+      <!-- 할 일 목록이 그려지는 자리 -->
+      <ul id="list"></ul>
+      <div class="empty" id="empty">할 일이 없습니다. 위에서 추가해 보세요.</div>
+
+      <!-- 남은 개수와 완료 항목 정리 버튼 -->
+      <footer>
+        <span id="count"></span>
+        <button type="button" id="clearDone">완료 항목 삭제</button>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    // ===== 1. 저장소 키와 상태 =====
+    const STORAGE_KEY = "todos-v1";
+    let todos = load();       // [{ id, text, done }]
+    let filter = "all";       // 현재 필터
+
+    // ===== 2. 화면 요소 가져오기 =====
+    const form = document.getElementById("addForm");
+    const input = document.getElementById("newTodo");
+    const list = document.getElementById("list");
+    const empty = document.getElementById("empty");
+    const count = document.getElementById("count");
+    const clearDone = document.getElementById("clearDone");
+    const filters = document.getElementById("filters");
+
+    // ===== 3. 오늘 날짜 표시 =====
+    document.getElementById("date").textContent = new Date().toLocaleDateString("ko-KR", {
+      year: "numeric", month: "long", day: "numeric", weekday: "long"
+    });
+
+    // ===== 4. localStorage 읽기/쓰기 (막혀 있어도 동작하도록 try/catch) =====
+    function load() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
+      }
+    }
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(todos)); } catch {}
+    }
+
+    // ===== 5. 목록 그리기 =====
+    function render() {
+      // 필터에 맞는 항목만 고른다
+      const visible = todos.filter(t =>
+        filter === "all" ? true : filter === "done" ? t.done : !t.done
+      );
+
+      // 목록을 비우고 다시 채운다 (textContent 사용 → HTML 주입 방지)
+      list.replaceChildren(...visible.map(t => {
+        const li = document.createElement("li");
+        li.dataset.id = t.id;
+        li.classList.toggle("done", t.done);
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = t.done;
+        check.setAttribute("aria-label", "완료 표시");
+
+        const span = document.createElement("span");
+        span.className = "text";
+        span.textContent = t.text;
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "delete";
+        del.textContent = "×";
+        del.setAttribute("aria-label", "삭제");
+
+        li.append(check, span, del);
+        return li;
+      }));
+
+      // 빈 목록 안내 문구
+      empty.style.display = visible.length ? "none" : "block";
+      empty.textContent = todos.length ? "이 필터에 해당하는 할 일이 없습니다." : "할 일이 없습니다. 위에서 추가해 보세요.";
+
+      // 남은 개수와 완료 항목 버튼 상태
+      const left = todos.filter(t => !t.done).length;
+      count.textContent = `남은 할 일 ${left}개 / 전체 ${todos.length}개`;
+      clearDone.disabled = !todos.some(t => t.done);
+
+      // 필터 버튼 강조
+      filters.querySelectorAll("button").forEach(b =>
+        b.classList.toggle("active", b.dataset.filter === filter)
+      );
+    }
+
+    // ===== 6. 추가: 폼 제출(Enter 또는 버튼) =====
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;                       // 빈 입력은 무시
+      todos.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, done: false });
+      input.value = "";
+      save();
+      render();
+    });
+
+    // ===== 7. 완료 체크 / 삭제: 목록에 이벤트 위임 =====
+    list.addEventListener("change", e => {
+      if (!e.target.matches('input[type="checkbox"]')) return;
+      const id = e.target.closest("li").dataset.id;
+      const todo = todos.find(t => t.id === id);
+      if (todo) todo.done = e.target.checked;
+      save();
+      render();
+    });
+    list.addEventListener("click", e => {
+      if (!e.target.matches(".delete")) return;
+      const id = e.target.closest("li").dataset.id;
+      todos = todos.filter(t => t.id !== id);
+      save();
+      render();
+    });
+
+    // ===== 8. 필터 전환 =====
+    filters.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-filter]");
+      if (!btn) return;
+      filter = btn.dataset.filter;
+      render();
+    });
+
+    // ===== 9. 완료 항목 한꺼번에 삭제 =====
+    clearDone.addEventListener("click", () => {
+      todos = todos.filter(t => !t.done);
+      save();
+      render();
+    });
+
+    // ===== 10. 첫 화면 그리기 =====
+    render();
+  </script>
+</body>
+</html>
